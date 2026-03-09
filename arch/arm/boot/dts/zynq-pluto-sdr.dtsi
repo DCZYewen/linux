@@ -8,9 +8,11 @@
 #include "zynq.dtsi"
 
 #include <dt-bindings/interrupt-controller/irq.h>
+#define AD9361_EXT_BAND_CTL_SHORTHANDS
+#include <dt-bindings/iio/adc/adi,ad9361.h>
 
 / {
-	model = "Analog Devices PlutoSDR Rev.A (Z7010/AD9363)";
+	model = "Analog Devices PlutoSDR Rev.C (Z7010/AD9363)";
 	memory {
 		device_type = "memory";
 		reg = <0x00000000 0x20000000>;
@@ -25,15 +27,11 @@
 			#clock-cells = <0>;
 			compatible = "adjustable-clock";
 			clock-frequency = <40000000>;
-			clock-accuracy = <200000>; /* 200 ppm (ppb) */
+			clock-accuracy = <500>; /* 200 ppm (ppb) */
 			clock-output-names = "ad9364_ext_refclk";
 		};
 	};
 
-};
-
-&sdhci0 {
-	status = "disabled";
 };
 
 &watchdog0 {
@@ -42,9 +40,27 @@
 };
 
 &usb0 {
-	xlnx,phy-reset-gpio = <&gpio0 52 0>;
+	xlnx,phy-reset-gpio = <&gpio0 46 0>;
 	dr_mode = "otg";
 	status = "okay";
+};
+
+&gem0 {
+	status = "okay";
+	phy-mode = "rgmii-id";
+	phy-handle = <&phy0>;
+
+	phy0: phy@0 { /* Marvell 88e1512 */
+		reg = <0>;
+		compatible = "ethernet-phy-ieee802.3-c22";
+	};
+};
+
+&sdhci0 {
+	status = "okay";
+	xlnx,has-cd = <0x0>;
+	xlnx,has-power = <0x0>;
+	xlnx,has-wp = <0x0>;
 };
 
 &qspi {
@@ -75,7 +91,7 @@
 		};
 		partition@qspi-linux {
 			label = "qspi-linux";
-			reg = <0x200000 0x1E00000>; /* 30M */
+			reg = <0x200000 0xE00000>; /* 30M */
 		};
 	};
 };
@@ -97,7 +113,7 @@
 		#size-cells = <0x1>;
 		ranges;
 
-		axi_i2c0: i2c@41600000 {
+		/*axi_i2c0: i2c@41600000 {
 			compatible = "xlnx,axi-iic-1.02.a", "xlnx,xps-iic-2.00.a";
 			reg = <0x41600000 0x10000>;
 			interrupt-parent = <&intc>;
@@ -108,6 +124,10 @@
 			#address-cells = <1>;
 			#size-cells = <0>;
 
+		};*/
+
+		axi_i2c0: i2c@41600000 {
+			status = "disabled";
 		};
 
 		rx_dma: dma@7c400000 {
@@ -186,7 +206,7 @@
 		#address-cells = <1>;
 		#size-cells = <0>;
 		#clock-cells = <1>;
-		compatible = "adi,ad9363a";
+		compatible = "adi,ad9361";
 
 		/* SPI Setup */
 		reg = <0>;
@@ -206,21 +226,17 @@
 		  * 2 = SKIP ALL
 		  */
 		//adi,digital-interface-tune-skip-mode = <0>;
-
+		adi,digital-interface-tune-skip-mode = <0>;/* TUNE RX & TX */
 		adi,pp-tx-swap-enable;
 		adi,pp-rx-swap-enable;
 		adi,rx-frame-pulse-mode-enable;
-
-		adi,xo-disable-use-ext-refclk-enable;
-
-		/* Enable CMOS Mode */
-		adi,full-port-enable;
-		adi,digital-interface-tune-fir-disable;
-
-		adi,digital-interface-tune-skip-mode = <0>; /* TUNE RX & TX */
-		adi,tx-fb-clock-delay = <0>;
+		adi,lvds-mode-enable;
+		adi,lvds-bias-mV = <150>;
+		adi,lvds-rx-onchip-termination-enable;
+		adi,rx-data-delay = <4>;
+		adi,tx-fb-clock-delay = <7>;
 		adi,tx-data-delay = <9>;
-		adi,swap-ports-enable;
+		adi,xo-disable-use-ext-refclk-enable;
 
 		/* Mode Setup */
 
@@ -263,7 +279,7 @@
 		adi,rf-rx-bandwidth-hz = <18000000>;
 		adi,rf-tx-bandwidth-hz = <18000000>;
 		adi,rx-synthesizer-frequency-hz = /bits/ 64 <2400000000>;
-		adi,tx-synthesizer-frequency-hz = /bits/ 64 <2450000000>;
+		adi,tx-synthesizer-frequency-hz = /bits/ 64 <2400000000>;
 
 		/*				BBPLL     ADC        R2CLK     R1CLK    CLKRF    RSAMPL  */
 		adi,rx-path-clock-frequencies = <983040000 245760000 122880000 61440000 30720000 30720000>;
