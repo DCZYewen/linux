@@ -426,8 +426,8 @@
 
 		/* Control GPIOs */
 
-		en_agc-gpios = <&gpio0 66 0>;
-		reset-gpios = <&gpio0 67 0>;
+		reset-gpios = <&gpio0 55 0>;
+		en_agc-gpios = <&gpio0 54 0>;
 
 	};
 };
