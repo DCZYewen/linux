@@ -608,7 +608,8 @@ int spi_nor_write_ear(struct spi_nor *nor, u32 addr)
 		code = SPINOR_OP_BRWR;
 	if (nor->jedec_id == CFI_MFR_ST ||
 	    nor->jedec_id == CFI_MFR_MACRONIX ||
-	    nor->jedec_id == CFI_MFR_PMC) {
+	    nor->info->id[0] == CFI_MFR_PMC ||
+		nor->info->id[0] == CFI_MFR_WINBND ){
 		spi_nor_write_enable(nor);
 		code = SPINOR_OP_WREAR;
 	}
@@ -687,7 +688,8 @@ static int read_ear(struct spi_nor *nor, struct flash_info *info)
 	/* This is actually Micron */
 	else if (nor->jedec_id == CFI_MFR_ST ||
 		 nor->jedec_id == CFI_MFR_MACRONIX ||
-		 nor->jedec_id == CFI_MFR_PMC)
++	    nor->info->id[0] == CFI_MFR_PMC ||
++		nor->info->id[0] == CFI_MFR_WINBND )
 		code = SPINOR_OP_RDEAR;
 	else
 		return -EINVAL;
@@ -3171,6 +3173,7 @@ static int spi_nor_init(struct spi_nor *nor)
 	if (nor->jedec_id == CFI_MFR_ATMEL ||
 	    nor->jedec_id == CFI_MFR_INTEL ||
 	    nor->jedec_id == CFI_MFR_SST ||
+		nor->info->id[0] == CFI_MFR_WINBND ||
 	    nor->flags & SNOR_F_HAS_LOCK) {
 		spi_nor_write_enable(nor);
 		nor->bouncebuf[0] = 0;
